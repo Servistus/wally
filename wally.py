@@ -5,7 +5,6 @@ uv run wally.py
 """
 import argparse
 import json
-import shutil
 import subprocess
 import sys
 import threading
@@ -21,6 +20,8 @@ PERSONA = [
 ]
 CONTEXT = 2048 # what the model was trained on
 MAX_REPLY = 512
+MODEL_URL = "https://github.com/Servistus/wally/releases/download/v1.0/"
+MODEL_FILES = ["model.safetensors", "tokenizer.json", "config.json", "tokenizer_config.json", "nanochat_mlx.py"]
 
 
 def build_prompt(tokenizer, messages):
@@ -53,10 +54,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/chat" or self.headers.get("Content-Type") != "application/json":
             return self.reply(404, "text/plain")
         messages = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["messages"]
-        prompt = build_prompt(self.server.tokenizer, messages)
-        if prompt is None:
-            return self.reply(413, "text/plain; charset=utf-8", b"That message is too long for Wally. Keep it under about 1,000 words.")
         with self.server.lock:
+            prompt = build_prompt(self.server.tokenizer, messages)
+            if prompt is None:
+                return self.reply(413, "text/plain; charset=utf-8", b"That message is too long for Wally. Keep it under about 1,000 words.")
             stream = self.server.generate(prompt)
             try:
                 start = next(stream, "")
@@ -75,13 +76,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def download_model():
-    """Into model/, from this repo's release. The repo is private, so this goes through the GitHub CLI."""
-    if not shutil.which("gh"):
-        sys.exit("Wally needs the GitHub CLI to download his model: brew install gh && gh auth login")
     print("Downloading Wally's model (1.6 GB, first run only)...", flush=True)
     partial = HERE / "model.partial" # renamed when complete, so an interrupted download is not mistaken for a model
-    if subprocess.run(["gh", "release", "download", "v1.0", "-D", partial, "--clobber"], cwd=HERE).returncode:
-        sys.exit("The download failed. Run this again to retry.")
+    partial.mkdir(exist_ok=True)
+    for name in MODEL_FILES:
+        if subprocess.run(["curl", "-fL", "--progress-bar", "-o", partial / name, MODEL_URL + name]).returncode:
+            sys.exit("The download failed. Run this again to retry.")
     partial.rename(HERE / "model")
 
 
@@ -89,30 +89,34 @@ def main():
     parser = argparse.ArgumentParser(description="Chat with Wally 1.0 in the browser")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--temperature", type=float, default=0.3)
+    parser.add_argument("--app", action="store_true", help="for Wally.app: use any free port, and stop when the app does")
     args = parser.parse_args()
 
     if not (HERE / "model").exists():
         download_model()
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+        server = ThreadingHTTPServer(("127.0.0.1", 0 if args.app else args.port), Handler)
     except OSError:
         sys.exit(f"Port {args.port} is in use. Wally may already be running at http://localhost:{args.port}. "
                  f"If not, try: uv run wally.py --port {args.port + 1}")
-
-    from mlx_lm import load, stream_generate
-    from mlx_lm.sample_utils import make_sampler
-    model, tokenizer = load(str(HERE / "model"), trust_remote_code=True)
-    sampler = make_sampler(temp=args.temperature)
-
     server.daemon_threads = True
-    server.tokenizer = tokenizer
-    server.lock = threading.Lock() # one reply at a time
-    server.generate = lambda prompt: (r.text for r in stream_generate(model, tokenizer, prompt, max_tokens=MAX_REPLY, sampler=sampler))
-    # load() leaves the rotary frequencies unevaluated, and MLX can only evaluate them on this thread, not on a request's
-    next(server.generate(build_prompt(tokenizer, [{"role": "user", "content": "hi"}])))
-    print(f"Wally 1.0 is at http://localhost:{args.port} (Ctrl+C to stop)", flush=True)
+    server.lock = threading.Lock() # one reply at a time, and none until the model is ready
+    with server.lock:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        print(f"Wally 1.0 is at http://localhost:{server.server_port} (Ctrl+C to stop)", flush=True)
+
+        from mlx_lm import load, stream_generate
+        from mlx_lm.sample_utils import make_sampler
+        model, server.tokenizer = load(str(HERE / "model"), trust_remote_code=True)
+        sampler = make_sampler(temp=args.temperature)
+        server.generate = lambda prompt: (r.text for r in stream_generate(model, server.tokenizer, prompt, max_tokens=MAX_REPLY, sampler=sampler))
+        # load() leaves the rotary frequencies unevaluated, and MLX can only evaluate them on this thread, not on a request's
+        next(server.generate(build_prompt(server.tokenizer, [{"role": "user", "content": "hi"}])))
     try:
-        server.serve_forever()
+        if args.app:
+            sys.stdin.read() # returns when the app is gone, even if it crashed
+        else:
+            threading.Event().wait()
     except KeyboardInterrupt:
         pass
 

@@ -207,7 +207,7 @@ async function send(text) {
       method: 'POST', signal: mine.signal,
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: conversation }),
     })
-    if (!response.ok) problem = await response.text() || 'Wally could not answer that. The terminal he runs in has the error.'
+    if (!response.ok) problem = await response.text() || 'Wally could not answer that. Try sending it again.'
     else {
       const reader = response.body.getReader(), decoder = new TextDecoder()
       for (let part; !(part = await reader.read()).done;) {
@@ -216,7 +216,7 @@ async function send(text) {
       }
     }
   } catch (error) {
-    if (error.name !== 'AbortError') problem = 'Wally is not running. Start him with uv run wally.py, then send this again.'
+    if (error.name !== 'AbortError') problem = 'Wally is not running. Start him, then send this again.'
   }
   if (conversation !== messages) return // a new chat has started
   drawn = false
