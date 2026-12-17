@@ -40,4 +40,8 @@ Then open http://localhost:8000. The first run downloads the full-precision mode
 
 Pretrained on 10 billion tokens (70% web text, 15% books, 15% code), then taught to chat from the answers of a larger model (Qwen3-4B), then trained with
 reinforcement learning on grade-school math. He gets 21.6% on the GSM8K math test and 38.0% on MMLU. He was trained with a fork of
-[karpathy/nanochat](https://github.com/karpathy/nanochat) and runs on [MLX](https://github.com/ml-explore/mlx). See [LICENSES.md](LICENSES.md).
+[karpathy/nanochat](https://github.com/karpathy/nanochat) and runs on [MLX](https://github.com/ml-explore/mlx).
+
+## License
+
+[MIT](LICENSE). Wally also contains other people's work, listed in [LICENSES.md](LICENSES.md).
