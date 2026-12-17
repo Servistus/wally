@@ -1,21 +1,17 @@
 #!/bin/bash
-# Builds build/Wally.app and build/Wally.dmg. Needs uv, the Xcode command line tools, rsvg-convert, and the model in model/.
+# Builds build/Wally.app and build/Wally.dmg. Needs uv and the Xcode command line tools. Downloads the model if model/ is not there.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ -e build ]; then echo "Move or delete the old build folder first."; exit 1; fi
 APP=build/Wally.app
 RES=$APP/Contents/Resources
-mkdir -p $APP/Contents/MacOS $RES/python build/Wally.iconset build/dmg
+[ -e model ] || uv run python -c 'import wally; wally.download_model()'
+mkdir -p $APP/Contents/MacOS $RES/python build/dmg
 
 swiftc -O -swift-version 5 -target arm64-apple-macos14.5 app/main.swift -o $APP/Contents/MacOS/Wally
 strip $APP/Contents/MacOS/Wally
 cp app/Info.plist $APP/Contents/
-cp wally.py wally.html LICENSES.md $RES/
-for size in 16 32 128 256 512; do
-  rsvg-convert -w $size app/icon.svg -o build/Wally.iconset/icon_${size}x$size.png
-  rsvg-convert -w $((size * 2)) app/icon.svg -o build/Wally.iconset/icon_${size}x$size@2x.png
-done
-iconutil -c icns build/Wally.iconset -o $RES/Wally.icns
+cp wally.py wally.html LICENSES.md app/Wally.icns $RES/ # the icon is drawn in app/icon.svg
 
 # uv's Python runs from any folder. _sysconfigdata is left out because it names the folder of whoever built this.
 uv python install --quiet 3.12

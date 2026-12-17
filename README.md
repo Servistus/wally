@@ -11,17 +11,18 @@ You need an Apple Silicon Mac (M1 or newer) on macOS 14.5 or later.
 1. Download [Wally.dmg](https://github.com/Servistus/wally/releases/latest/download/Wally.dmg) (about 1 GB) and open it.
 2. Drag Wally to Applications and open him from there. The first time, macOS asks if you are sure, because he came from the internet. Click **Open**.
 
-## Run him from source
+## Build the app yourself
 
-With [uv](https://docs.astral.sh/uv/) installed:
+You need [uv](https://docs.astral.sh/uv/) and Apple's command line tools (`xcode-select --install`).
 
 ```bash
 git clone https://github.com/Servistus/wally
 cd wally
-uv run wally.py
+app/build.sh
+open build/Wally.app
 ```
 
-Then open http://localhost:8000. The first run downloads the full-precision model (1.6 GB). The app has a copy rounded to 8 bits, which is half the size and faster.
+The first build downloads the full-precision model (1.6 GB). The app gets a copy rounded to 8 bits, which is half the size and faster.
 
 ## What to expect
 
