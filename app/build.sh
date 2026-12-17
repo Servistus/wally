@@ -40,11 +40,21 @@ uv run mlx_lm.convert --model model --mlx-path $RES/model -q --q-bits 8 --trust-
 
 if grep -rlaF "$HOME" $APP; then echo "The files above name your home folder. Not packaging them."; exit 1; fi
 
-# Ad-hoc signature: macOS asks people to approve the app once. Avoiding that takes a paid Developer ID and notarization.
-codesign --force --sign - $APP
+# With a Developer ID certificate, sign the way Apple's notary wants: every binary, hardened runtime, timestamped. Then run
+# app/notarize.sh. Without one the signature is ad hoc, and macOS asks people to approve the app in System Settings.
+SIGN=${SIGN:-$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)}
+if [ -n "$SIGN" ]; then
+  find $RES/python -type f \( -name '*.so' -o -name '*.dylib' -o -name python3.12 \) -print0 |
+    xargs -0 codesign --force --timestamp --options runtime --sign "$SIGN" 2>/dev/null
+  codesign --force --timestamp --options runtime --sign "$SIGN" $APP
+else
+  codesign --force --sign - $APP
+fi
 codesign --verify --deep --strict $APP
 
 cp -Rc $APP build/dmg/
 ln -s /Applications build/dmg/Applications
 hdiutil create -quiet -volname Wally -srcfolder build/dmg -format ULFO build/Wally.dmg
+if [ -n "$SIGN" ]; then codesign --timestamp --sign "$SIGN" build/Wally.dmg; fi
+echo "Signed by: ${SIGN:-nobody (ad hoc)}"
 du -sh $APP build/Wally.dmg
