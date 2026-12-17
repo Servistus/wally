@@ -2,7 +2,7 @@
 
 An orange tabby cat who answers questions. He is a 782M-parameter language model, trained from scratch, in a Mac app. He runs entirely on your Mac and works offline.
 
-![Wally solving a math problem](wally.png)
+<img src="wally.png" width="640" alt="Wally explaining black holes, and why cats are better than dogs">
 
 ## Get the app
 
