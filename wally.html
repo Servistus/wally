@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wally 1.0</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='34 0 92 92'%3E%3Cg fill='%23ee8b33' stroke='%23ee8b33' stroke-width='6' stroke-linejoin='round'%3E%3Cpath d='M43 44 45 8 72 24zM117 44 115 8 88 24z'/%3E%3Cellipse cx='80' cy='54' rx='40' ry='32'/%3E%3C/g%3E%3Cpath d='M64 37 69 25 80 35 91 25 96 37' fill='none' stroke='%23b5540f' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cg fill='%2317202a'%3E%3Cellipse cx='61' cy='54' rx='6' ry='9'/%3E%3Cellipse cx='99' cy='54' rx='6' ry='9'/%3E%3C/g%3E%3Cpath d='M75 66h10l-5 6z' fill='%23ffd9d0'/%3E%3C/svg%3E">
+<style>
+/* Wally is the only orange thing in the room */
+:root {
+  color-scheme: light dark;
+  --wall: light-dark(#cbdfec, #14263a);
+  --sill: light-dark(#f8fbfd, #233c55);
+  --ink: light-dark(#17293a, #e6eff7);
+  --soft: light-dark(#466077, #9db6cb);
+  --you: light-dark(#2b5b7f, #3c6f97);
+  --line: light-dark(#a9c5d8, #35536f);
+  --fur: #ee8b33;
+  --stripe: #b5540f;
+  --cream: #ffe8cb;
+  --pink: #e98f88;
+  --settle: 600ms cubic-bezier(.3, .9, .3, 1);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; height: 100dvh; overflow: hidden;
+  display: grid; grid-template-rows: auto 1fr;
+  background: var(--wall); color: var(--ink);
+  font: 400 17px/1.55 ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+}
+button, textarea { font: inherit; color: inherit; }
+button:focus-visible { outline: 3px solid var(--you); outline-offset: 3px; }
+
+header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; min-height: 62px; transition: opacity 300ms; }
+header strong { font-size: 19px; font-weight: 700; }
+header button { background: none; border: 0; padding: 6px 10px; margin-right: -10px; border-radius: 8px; font-weight: 600; color: var(--soft); cursor: pointer; }
+header button:hover { color: var(--ink); }
+.empty header { opacity: 0; visibility: hidden; }
+
+main { overflow-y: auto; padding: 12px 24px 230px; }
+#log { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.you { align-self: flex-end; max-width: 85%; padding: 9px 16px; border-radius: 20px 20px 5px 20px; background: var(--you); color: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wally { overflow-wrap: anywhere; }
+.wally > :first-child { margin-top: 0; }
+.wally > :last-child { margin-bottom: 0; }
+.wally p, .wally pre, .wally table { margin: 0 0 12px; }
+.wally h3 { margin: 18px 0 6px; font-size: 19px; line-height: 1.3; }
+.wally ol, .wally ul { margin: 0 0 6px; padding-left: 26px; }
+.wally code { font: 14.5px/1.5 ui-monospace, Menlo, monospace; background: var(--sill); padding: 2px 5px; border-radius: 5px; }
+.wally pre { background: var(--sill); padding: 13px 16px; border-radius: 10px; overflow-x: auto; }
+.wally pre code { background: none; padding: 0; }
+.wally table { display: block; overflow-x: auto; border-collapse: collapse; overflow-wrap: normal; }
+.wally th, .wally td { text-align: left; vertical-align: top; padding: 6px 18px 6px 0; border-bottom: 1px solid var(--line); }
+.note { color: var(--soft); }
+
+#dock { position: fixed; left: 50%; bottom: 24px; width: min(680px, 100% - 56px); transform: translateX(-50%); transition: transform var(--settle); }
+.empty #dock { transform: translate(-50%, calc(-50dvh + 130px)); }
+#dock::before { content: ""; position: absolute; inset: 50% -28px -24px; background: var(--wall); }
+form { position: relative; display: flex; align-items: flex-end; gap: 8px; padding: 9px; border-radius: 18px; background: var(--sill); }
+form:focus-within { outline: 2px solid var(--you); }
+form textarea { flex: 1; min-width: 0; height: 42px; max-height: 190px; padding: 8px 10px; border: 0; outline: none; resize: none; background: none; }
+textarea::placeholder { color: var(--soft); opacity: 1; }
+form button { height: 42px; min-width: 76px; border: 0; border-radius: 11px; background: var(--you); color: #fff; font-weight: 650; cursor: pointer; }
+
+#hello { position: absolute; left: 6px; bottom: calc(100% + 26px); transition: opacity 250ms; }
+#hello h1 { margin: 0; font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: -.02em; }
+#hello p { margin: 12px 0 0; font-size: 20px; line-height: 1.35; color: var(--soft); }
+body:not(.empty) #hello { opacity: 0; visibility: hidden; }
+
+#cat { position: absolute; right: -3px; bottom: 100%; width: 116px; margin-bottom: -7px; overflow: visible; pointer-events: none; z-index: 1; transform-origin: 100% 95%; transition: transform var(--settle); }
+.empty #cat { transform: scale(1.75); }
+#tail { transform-origin: 136px 116px; animation: sway 5s ease-in-out infinite alternate; }
+.busy #tail { animation: sway 420ms ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(5deg); } to { transform: rotate(-9deg); } }
+.eye { transform-box: fill-box; transform-origin: center; animation: blink 6s infinite; }
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.06); } }
+.pupil { transform-box: fill-box; transform-origin: center; transition: transform 200ms; }
+.busy .pupil { transform: scaleX(2); }
+
+@media (max-width: 620px) {
+  #hello { bottom: calc(100% + 200px); }
+  #hello h1 { font-size: 52px; }
+  .empty #dock { transform: translate(-50%, calc(-50dvh + 170px)); }
+  .empty #cat { transform: scale(1.45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body class="empty">
+<header><strong>Wally 1.0</strong><button id="new">New chat</button></header>
+<main><div id="log" role="log"></div></main>
+
+<div id="dock">
+  <div id="hello"><h1>Wally 1.0</h1><p>An orange tabby who<br>answers questions.</p></div>
+
+  <svg id="cat" viewBox="0 0 160 142" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g id="tail">
+      <path d="M128 122C150 126 167 122 168 142C169 160 162 170 168 184" stroke="var(--fur)" stroke-width="15"/>
+      <path d="M128 122C150 126 167 122 168 142C169 160 162 170 168 184" stroke="var(--stripe)" stroke-width="15" stroke-linecap="butt" stroke-dasharray="5 10" stroke-dashoffset="-24"/>
+    </g>
+    <path d="M27 136C14 98 42 66 80 66S146 98 133 136Z" fill="var(--fur)"/>
+    <g stroke="var(--stripe)" stroke-width="5.5">
+      <path d="M32 100q9 0 15 6M29 115q9 0 15 5M128 100q-9 0-15 6M131 115q-9 0-15 5"/>
+    </g>
+    <path d="M80 84c17 0 24 14 24 28s-9 24-24 24-24-10-24-24 7-28 24-28Z" fill="var(--cream)"/>
+    <g fill="var(--cream)" stroke="var(--fur)" stroke-width="3">
+      <rect x="43" y="122" width="34" height="19" rx="9.5"/><rect x="83" y="122" width="34" height="19" rx="9.5"/>
+    </g>
+    <path d="M55 134v4M65 134v4M95 134v4M105 134v4" stroke="var(--stripe)" stroke-width="2"/>
+
+    <g fill="var(--fur)" stroke="var(--fur)" stroke-width="7"><path d="M42 42 43 7 72 23ZM118 42 117 7 88 23Z"/></g>
+    <path d="M48 29 48.500 14 61 21ZM112 29 111.500 14 99 21Z" fill="var(--pink)" stroke="var(--pink)" stroke-width="3"/>
+    <path d="M80 17C108 17 125 34 125 55S106 89 80 89 35 76 35 55 52 17 80 17Z" fill="var(--fur)"/>
+    <path d="M65 35 69.500 24 80 33 90.500 24 95 35M80 20v4" stroke="var(--stripe)" stroke-width="5"/>
+    <path d="M37 52q7 0 11 3M38 65q7-1 11 1M123 52q-7 0-11 3M122 65q-7-1-11 1" stroke="var(--stripe)" stroke-width="4.500"/>
+    <g fill="var(--cream)"><ellipse cx="71" cy="72" rx="13" ry="10.500"/><ellipse cx="89" cy="72" rx="13" ry="10.500"/></g>
+    <g class="eye"><ellipse cx="62" cy="52" rx="9.500" ry="10" fill="#d3dd62"/><g class="look"><ellipse class="pupil" cx="62" cy="52" rx="3" ry="8" fill="#17202a"/><circle cx="64" cy="48" r="2" fill="#fff"/></g></g>
+    <g class="eye"><ellipse cx="98" cy="52" rx="9.500" ry="10" fill="#d3dd62"/><g class="look"><ellipse class="pupil" cx="98" cy="52" rx="3" ry="8" fill="#17202a"/><circle cx="100" cy="48" r="2" fill="#fff"/></g></g>
+    <path d="M75.500 64h9L80 69Z" fill="var(--pink)" stroke="var(--pink)" stroke-width="2.500"/>
+    <path d="M80 70v3M72 73q4 5 8 0 4 5 8 0" stroke="#7a3a12" stroke-width="2"/>
+    <path d="M54 71 29 67M54 75 30 79M106 71l25-4M106 75l24 4" stroke="#fff" stroke-width="1.300" opacity=".85"/>
+  </svg>
+
+  <form>
+    <textarea aria-label="Message Wally" placeholder="Ask Wally something" autofocus></textarea>
+    <button>Send</button>
+  </form>
+</div>
+
+<script>
+const $ = s => document.querySelector(s)
+const main = $('main'), log = $('#log'), form = $('form'), input = $('textarea'), button = $('form button')
+let messages = [], reply = null // reply: the AbortController of the one being written
+
+// The markdown Wally writes: paragraphs, headings, lists, tables, code, bold and italic
+const escape = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`)
+const inline = s => escape(s).split(/(`[^`]+`)/).map((part, i) => i % 2 ? `<code>${part.slice(1, -1)}</code>` : part
+  .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+  .replace(/(^|[^*\w])\*([^*\s](?:[^*]*[^*\s])?)\*(?![*\w])/g, '$1<em>$2</em>')).join('')
+
+function markdown(text) {
+  const lines = text.split('\n'), html = []
+  const take = test => { const found = []; while (lines.length && test(lines[0])) found.push(lines.shift()); return found }
+  const item = /^(\s*)([-*•]|\d+[.)])\s+(.*)/
+  const special = l => !l.trim() || /^\s*(```|#{1,6}\s|\|)/.test(l) || /^\s*(-{3,}|\*{3,})\s*$/.test(l) || item.test(l)
+  while (lines.length) {
+    const line = lines[0], li = line.match(item)
+    if (/^\s*```/.test(line)) {
+      lines.shift()
+      html.push(`<pre><code>${escape(take(l => !/^\s*```/.test(l)).join('\n'))}</code></pre>`)
+      lines.shift()
+    } else if (/^\s*\|/.test(line)) {
+      const rows = take(l => /^\s*\|/.test(l)).filter(l => !/^[\s|:-]+$/.test(l)).map(l => l.trim().replace(/^\||\|$/g, '').split('|'))
+      html.push('<table>' + rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${inline(c.trim())}</td>` : `<th>${inline(c.trim())}</th>`).join('')}</tr>`).join('') + '</table>')
+    } else if (li && !/^\s*(-{3,}|\*{3,})\s*$/.test(line)) {
+      lines.shift()
+      const tag = /\d/.test(li[2]) ? 'ol' : 'ul'
+      html.push(`<${tag} start="${parseInt(li[2]) || 1}" style="margin-left:${Math.min(li[1].length, 8) * 7}px"><li>${inline(li[3])}</li></${tag}>`)
+    } else if (special(line)) {
+      lines.shift()
+      const heading = line.match(/^\s*#{1,6}\s+(.*)/)
+      if (heading) html.push(`<h3>${inline(heading[1])}</h3>`)
+    } else {
+      html.push(`<p>${take(l => !special(l)).map(l => inline(l.trim())).join('<br>')}</p>`)
+    }
+  }
+  return html.join('')
+}
+
+function add(kind, text = '') {
+  const div = document.createElement('div')
+  div.className = kind
+  div.textContent = text
+  log.append(div)
+  main.scrollTop = main.scrollHeight
+  return div
+}
+
+function setInput(text) {
+  input.value = text
+  input.style.height = ''
+  if (text) input.style.height = input.scrollHeight + 'px'
+}
+
+async function send(text) {
+  const mine = reply = new AbortController()
+  const conversation = messages
+  conversation.push({ role: 'user', content: text })
+  log.querySelectorAll('.note').forEach(n => n.remove())
+  setInput('')
+  document.body.classList.remove('empty')
+  document.body.classList.add('busy')
+  button.textContent = 'Stop'
+  const question = add('you', text), answer = add('wally')
+  let written = '', problem = '', drawn = true
+  const draw = () => {
+    if (drawn) return
+    drawn = true
+    const following = main.scrollHeight - main.scrollTop - main.clientHeight < 60
+    answer.innerHTML = markdown(written)
+    if (following) main.scrollTop = main.scrollHeight
+  }
+  try {
+    const response = await fetch('/chat', {
+      method: 'POST', signal: mine.signal,
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: conversation }),
+    })
+    if (!response.ok) problem = await response.text() || 'Wally could not answer that. The terminal he runs in has the error.'
+    else {
+      const reader = response.body.getReader(), decoder = new TextDecoder()
+      for (let part; !(part = await reader.read()).done;) {
+        written += decoder.decode(part.value, { stream: true })
+        if (drawn) { drawn = false; requestAnimationFrame(draw) }
+      }
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError') problem = 'Wally is not running. Start him with uv run wally.py, then send this again.'
+  }
+  if (conversation !== messages) return // a new chat has started
+  drawn = false
+  draw()
+  if (written.trim()) conversation.push({ role: 'assistant', content: written })
+  else { // nothing came back: hand the message back
+    conversation.pop()
+    question.remove()
+    answer.remove()
+    if (!input.value) setInput(text)
+    if (!problem && !mine.signal.aborted) problem = 'Wally had nothing to say. Try asking another way.'
+  }
+  if (problem) add('note', problem)
+  finish()
+}
+
+function finish() {
+  reply = null
+  document.body.classList.remove('busy')
+  document.body.classList.toggle('empty', !log.children.length)
+  button.textContent = 'Send'
+  input.focus()
+}
+
+form.onsubmit = e => {
+  e.preventDefault()
+  if (reply) reply.abort()
+  else if (input.value.trim()) send(input.value.trim())
+}
+input.oninput = () => setInput(input.value)
+input.onkeydown = e => {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return
+  e.preventDefault()
+  if (!reply) form.requestSubmit()
+}
+$('#new').onclick = () => {
+  messages = []
+  reply?.abort()
+  log.replaceChildren()
+  setInput('')
+  finish()
+}
+
+// Wally watches the pointer
+addEventListener('pointermove', e => {
+  const box = $('#cat').getBoundingClientRect()
+  const x = e.clientX - (box.x + box.width / 2), y = e.clientY - (box.y + box.height * .37), far = Math.max(Math.hypot(x, y), 60)
+  document.querySelectorAll('.look').forEach(l => l.setAttribute('transform', `translate(${x / far * 4} ${y / far * 2})`))
+})
+</script>
+</body>
+</html>
