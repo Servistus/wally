@@ -8,9 +8,8 @@ An orange tabby cat who answers questions. He is a 782M-parameter language model
 
 You need an Apple Silicon Mac (M1 or newer) on macOS 14.5 or later.
 
-1. Download [Wally.dmg](https://github.com/Servistus/wally/releases/latest/download/Wally.dmg) (about 1 GB), open it, and drag Wally to Applications.
-2. Open Wally. macOS will say it could not verify him, because he is not registered with Apple. Click **Done**.
-3. Go to System Settings > Privacy & Security, scroll down, and click **Open Anyway** next to Wally. You only do this once.
+1. Download [Wally.dmg](https://github.com/Servistus/wally/releases/latest/download/Wally.dmg) (about 1 GB) and open it.
+2. Drag Wally to Applications and open him from there. The first time, macOS asks if you are sure, because he came from the internet. Click **Open**.
 
 ## Run him from source
 
