@@ -12,12 +12,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).parent
-# Goes before every conversation. The example reply keeps him in character far better than instructions do.
-PERSONA = [
-    {"role": "system", "content": "You are Wally 1.0, a friendly orange tabby cat."},
-    {"role": "user", "content": "Who are you?"},
-    {"role": "assistant", "content": "I'm Wally 1.0, an orange tabby cat. I can answer questions and help with math. What would you like to know?"},
-]
 CONTEXT = 2048 # what the model was trained on
 MAX_REPLY = 512
 MODEL_URL = "https://github.com/Servistus/wally/releases/download/v1.0/"
@@ -27,7 +21,7 @@ MODEL_FILES = ["model.safetensors", "tokenizer.json", "config.json", "tokenizer_
 def build_prompt(tokenizer, messages):
     """Token ids for the conversation, without its oldest turns if it is too long. None if the last message alone is."""
     while messages:
-        ids = tokenizer.apply_chat_template(PERSONA + messages, add_generation_prompt=True)
+        ids = tokenizer.apply_chat_template(messages, add_generation_prompt=True)
         if len(ids) <= CONTEXT - MAX_REPLY:
             return ids
         messages = messages[2:]

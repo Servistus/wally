@@ -27,12 +27,13 @@ The first build downloads the full-precision model (1.6 GB). The app gets a copy
 ## What to expect
 
 - He makes things up with confidence. Check anything that matters.
+- He does not know he is Wally. Nothing tells the model its name, so ask who he is and he will invent someone.
 - He sees about the last 1,000 words of a chat, and closing or refreshing the page clears it.
 - Math formulas in LaTeX show up as raw text.
 
 ## What is here
 
-- `wally.py`: the server. It streams replies and holds the hidden example exchange that tells him who he is (`PERSONA`).
+- `wally.py`: the server. It loads the model and streams replies.
 - `wally.html`: the chat page, cat included.
 - `app/`: the Mac app around them. `app/build.sh` builds it.
 
